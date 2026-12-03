@@ -1,0 +1,30 @@
+[
+  {
+    "file": "open_win.mp3",
+    "title": "开 窗",
+    "source": "米哈游 SDK · 悬浮窗",
+    "desc": "打开 SDK 悬浮窗或弹窗时的提示音，短促清脆。",
+    "cover": "https://www.bby.ip-ddns.com/images/pmtx.png"
+  },
+  {
+    "file": "close_win.mp3",
+    "title": "关 窗",
+    "source": "米哈游 SDK · 悬浮窗",
+    "desc": "关闭悬浮窗时使用的收束音，与开窗音成对出现。",
+    "cover": "https://www.bby.ip-ddns.com/images/pmtx.png"
+  },
+  {
+    "file": "switch_type.mp3",
+    "title": "切 类",
+    "source": "米哈游 SDK · 选项卡",
+    "desc": "切换菜单类型或标签页时的轻点击音。" ,
+    "cover": "https://www.bby.ip-ddns.com/images/pmtx.png"
+  },
+  {
+    "file": "switch_task.mp3",
+    "title": "切 任 务",
+    "source": "米哈游 SDK · 任务",
+    "desc": "切换任务条目时使用的提示音。",
+    "cover": "https://www.bby.ip-ddns.com/images/pmtx.png"
+  }
+]

@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>声间 · Soundscape</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --ink: #1c1b1a;
+    --ink-soft: #5c5852;
+    --ink-faint: #918c84;
+    --paper: #faf8f4;
+    --paper-2: #f2eee6;
+    --line: #e3ded3;
+    --accent: #a8613c;
+    --accent-soft: #c8875f;
+    --gold: #b99556;
+  }
+
+  html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: radial-gradient(circle at 18% 12%, rgba(200,135,95,0.10), transparent 42%),
+                      radial-gradient(circle at 82% 88%, rgba(185,149,86,0.10), transparent 46%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 32px 96px; }
+
+  header {
+    padding: 72px 0 44px;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 15px;
+    letter-spacing: 6px;
+    color: var(--ink-faint);
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 46px;
+    font-weight: 500;
+    letter-spacing: 8px;
+    color: var(--ink);
+    margin-bottom: 18px;
+  }
+  header p {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.9;
+    letter-spacing: 1px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .divider {
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px; margin-top: 26px;
+  }
+  .divider span {
+    width: 46px; height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent);
+  }
+  .divider i {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--gold); font-style: normal;
+  }
+
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 58px 0 26px;
+  }
+  .section-head h2 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 20px; font-weight: 500; letter-spacing: 3px; color: var(--ink);
+  }
+  .section-head .count { font-size: 12px; color: var(--ink-faint); letter-spacing: 1.5px; }
+
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), 1fr);
+    gap: 0;
+    position: relative;
+  }
+
+  .card {
+    position: relative;
+    background: #fffdfa;
+    border: 1px solid rgba(227,222,211,0.6);
+    border-radius: 0;
+    padding: 0;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: box-shadow 0.3s ease, opacity 0.3s ease, filter 0.3s ease;
+  }
+  .card.dragging {
+    opacity: 0.96;
+    z-index: 30;
+    cursor: grabbing;
+    box-shadow: 0 22px 50px -12px rgba(28,27,26,0.55);
+    pointer-events: none;
+    will-change: transform;
+  }
+  .card.dragging > .card-bg { filter: brightness(1.06) saturate(1.05); }
+  .card.swap-target {
+    box-shadow: inset 0 0 0 3px var(--accent-soft);
+    z-index: 2;
+  }
+  .card.swap-target::after {
+    content: '⇄';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: #fffdfa;
+    background: rgba(28,27,26,0.32);
+    pointer-events: none;
+    z-index: 5;
+    transition: opacity 0.2s ease;
+  }
+
+  .card-bg {
+    position: absolute; inset: 0;
+    z-index: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0.9;
+    transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.2,0.8,0.3,1), filter 0.4s ease;
+    filter: saturate(0.85);
+  }
+  .card:hover .card-bg { opacity: 1; transform: scale(1.06); filter: saturate(1); }
+  .card-scrim {
+    position: absolute; inset: 0;
+    z-index: 0;
+    background: linear-gradient(180deg, rgba(28,27,26,0.55) 0%, rgba(28,27,26,0.15) 38%, rgba(28,27,26,0.72) 100%);
+  }
+  .card.playing .card-bg { opacity: 1; filter: saturate(1.1) brightness(1.04); }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    opacity: 0; transition: opacity 0.4s ease;
+  }
+  .card:hover {
+    box-shadow: inset 0 0 0 2px rgba(168,97,60,0.5);
+    filter: brightness(1.04);
+  }
+  .card:hover::before { opacity: 1; }
+  .card.playing {
+    box-shadow: inset 0 0 0 2px var(--accent-soft);
+  }
+  .card.playing::before { opacity: 1; }
+
+  .card-body-wrap {
+    position: absolute; inset: 0;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    z-index: 1;
+  }
+
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; z-index: 2; }
+  .card-index {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 10px; letter-spacing: 1.5px; color: rgba(250,248,244,0.82);
+    padding-top: 3px;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.45);
+  }
+  .card-actions { display: flex; gap: 4px; align-items: center; }
+  .icon-btn {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid transparent; background: transparent;
+    color: rgba(250,248,244,0.85); cursor: pointer; font-size: 12px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.25s, background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .card:hover .icon-btn { opacity: 1; }
+  .icon-btn:hover { background: rgba(250,248,244,0.18); border-color: rgba(250,248,244,0.4); color: #fff; }
+
+  .card-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 16px; font-weight: 500; letter-spacing: 1.5px;
+    color: #fff; margin-top: 4px; margin-bottom: 6px; line-height: 1.35;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.55);
+    overflow: hidden;
+  }
+  .card-source {
+    font-size: 10px; letter-spacing: 1px; color: rgba(250,248,244,0.86);
+    text-transform: uppercase; display: flex; align-items: center; gap: 6px;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-source::before { content: ''; width: 16px; height: 1px; background: rgba(250,248,244,0.7); }
+
+  .card-body { position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  .card-foot { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; margin-top: auto; }
+
+  .play-btn {
+    position: relative;
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 50%; border: 1px solid rgba(250,248,244,0.55);
+    background: rgba(28,27,26,0.28); color: #faf8f4;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.3s, border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+  }
+  .play-btn svg { width: 13px; height: 13px; fill: currentColor; margin-left: 2px; transition: opacity 0.2s; }
+  .play-btn .replay-ico { display: none; margin-left: 0; }
+  .play-btn:hover { background: #faf8f4; border-color: #faf8f4; color: var(--ink); transform: scale(1.08); }
+  .play-btn:active { transform: scale(0.94); }
+  .card.playing .play-btn { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 5px rgba(168,97,60,0.28); }
+  .card.playing .play-btn .play-ico { display: none; }
+  .card.playing .play-btn .replay-ico { display: block; animation: spin 1.1s linear infinite; }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .track {
+    flex: 1; display: flex; align-items: center; gap: 11px;
+    min-width: 0;
+  }
+  .wave {
+    display: flex; align-items: center; gap: 3px; height: 22px; flex: 1; min-width: 0;
+    overflow: hidden;
+  }
+  .wave b {
+    flex: 1; min-width: 2px; max-width: 4px; height: 22%;
+    background: rgba(250,248,244,0.5); border-radius: 1px;
+    transition: background 0.3s, height 0.3s;
+  }
+  .card.playing .wave b {
+    background: #faf8f4;
+    animation: pulse 1.05s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { height: 18%; }
+    50% { height: 88%; }
+  }
+  .card.playing .wave b:nth-child(2n) { animation-duration: 0.82s; }
+  .card.playing .wave b:nth-child(3n) { animation-duration: 1.24s; }
+  .card.playing .wave b:nth-child(5n) { animation-duration: 0.68s; }
+
+  .time { font-size: 10.5px; color: rgba(250,248,244,0.8); letter-spacing: 1px; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 90px 24px;
+    border: 1px dashed var(--line);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.5);
+  }
+  .empty .big { font-family: 'Noto Serif SC', serif; font-size: 19px; color: var(--ink-soft); letter-spacing: 3px; margin-bottom: 16px; }
+  .empty p { font-size: 13px; color: var(--ink-faint); line-height: 2; }
+  .empty code { color: var(--accent); background: var(--paper-2); padding: 2px 7px; border-radius: 3px; font-size: 12px; }
+
+  footer {
+    margin-top: 84px; padding-top: 34px;
+    border-top: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px;
+  }
+  .foot-brand { font-family: 'Noto Serif SC', serif; font-size: 13px; letter-spacing: 4px; color: var(--ink-faint); }
+  .foot-tools { display: flex; align-items: center; gap: 18px; }
+  .vol { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--ink-faint); letter-spacing: 1.5px; }
+  .vol input[type=range] { width: 96px; accent-color: var(--accent); }
+  .ghost-btn {
+    background: transparent; border: 1px solid var(--line); border-radius: 3px;
+    padding: 8px 16px; font-size: 11.5px; letter-spacing: 2px; color: var(--ink-soft);
+    cursor: pointer; font-family: inherit; transition: all 0.25s;
+  }
+  .ghost-btn:hover { border-color: var(--accent-soft); color: var(--accent); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 40px;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--ink); color: #faf8f4;
+    padding: 12px 24px; border-radius: 3px;
+    font-size: 12.5px; letter-spacing: 1.5px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s, transform 0.35s;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px 64px; }
+    header { padding: 48px 0 34px; }
+    h1 { font-size: 32px; letter-spacing: 5px; }
+    .section-head { margin-top: 40px; }
+    #grid { grid-template-columns: repeat(var(--cols, 2), 1fr); }
+    .card-body-wrap { padding: 10px; }
+    .card-title { font-size: 13px; letter-spacing: 1px; }
+    .card-source { font-size: 9px; }
+    .card-source::before { display: none; }
+    .card-index { font-size: 9px; }
+    .play-btn { width: 34px; height: 34px; }
+    .icon-btn { width: 20px; height: 20px; font-size: 11px; }
+    footer { margin-top: 56px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand">Soundscape</div>
+    <h1>声 间</h1>
+    <div class="divider"><span></span><i></i><span></span></div>
+  </header>
+
+  <div class="section-head">
+    <h2>声 音 合 集</h2>
+    <div class="count" id="count">0 段声音</div>
+  </div>
+
+  <div id="grid"></div>
+
+  <footer>
+    <div class="foot-tools">
+      <div class="vol">
+        <span>音量</span>
+        <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8">
+      </div>
+      <button class="ghost-btn" id="stopAll">全部停止</button>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const SOUND_DIR = 'sounds';
+  const COVER_DIR = 'covers';
+  const AUDIO_EXT = ['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'flac', 'opus', 'webm'];
+  const IMG_EXT = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'svg'];
+  const grid = document.getElementById('grid');
+  const countEl = document.getElementById('count');
+  const volumeInput = document.getElementById('volume');
+  const toastEl = document.getElementById('toast');
+
+  let tracks = [];
+  let volume = 0.8;
+  let current = null;
+
+  function stripExt(n) { return n.replace(/\.(\w+)$/, ''); }
+  function isRemote(name) { return /^(https?:)?\/\//i.test(name) || /^data:/i.test(name); }
+  function extOf(name) {
+    const clean = name.split('?')[0].split('#')[0];
+    const base = clean.split('/').pop();
+    const dot = base.lastIndexOf('.');
+    return dot >= 0 ? base.slice(dot + 1).toLowerCase() : '';
+  }
+  function isAudio(name) {
+    if (isRemote(name)) return true;
+    return AUDIO_EXT.includes(extOf(name));
+  }
+  function isImage(name) {
+    if (isRemote(name)) return true;
+    return IMG_EXT.includes(extOf(name));
+  }
+  function resolveAsset(dir, name) {
+    if (isRemote(name)) return name;
+    return dir + '/' + encodeURIComponent(name).replace(/%2F/gi, '/');
+  }
+  function isHttp() { return location.protocol === 'http:' || location.protocol === 'https:'; }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function guessMeta(name) {
+    const base = stripExt(name).replace(/[_-]+/g, ' ').trim();
+    return {
+      title: base || '未命名声音',
+      source: '本地音频'
+    };
+  }
+
+  function addTrack(name, url, meta) {
+    if (!name || !url) return;
+    if (tracks.some(t => t.name === name)) return;
+    const auto = guessMeta(name);
+    tracks.push({
+      name,
+      url,
+      title: (meta && meta.title) || auto.title,
+      source: (meta && meta.source) || auto.source,
+      duration: (meta && meta.duration) || '',
+      cover: (meta && meta.cover) || ''
+    });
+  }
+
+  function waveBars(n) {
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      html += '<b style="animation-delay:' + (i * 0.07).toFixed(2) + 's"></b>';
+    }
+    return html;
+  }
+
+  function render() {
+    grid.innerHTML = '';
+    countEl.textContent = tracks.length + ' 段声音';
+
+    if (!tracks.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.innerHTML = '<div class="big">尚 未 收 录</div>';
+      grid.appendChild(empty);
+      return;
+    }
+
+    tracks.forEach((t, i) => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const num = String(i + 1).padStart(2, '0');
+
+      card.innerHTML =
+        '<div class="card-bg"></div>' +
+        '<div class="card-scrim"></div>' +
+        '<div class="card-body-wrap">' +
+          '<div class="card-top">' +
+            '<span class="card-index">NO. ' + num + '</span>' +
+            '<div class="card-actions">' +
+              '<button class="icon-btn" data-act="fav" title="收藏">♡</button>' +
+              '<button class="icon-btn" data-act="del" title="从列表移除">×</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<h3 class="card-title"></h3>' +
+            '<div class="card-source"></div>' +
+            '<div class="card-foot">' +
+              '<button class="play-btn" aria-label="播放">' +
+                '<svg class="play-ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' +
+                '<svg class="replay-ico" viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>' +
+              '</button>' +
+              '<div class="track">' +
+                '<div class="wave">' + waveBars(22) + '</div>' +
+                '<span class="time"></span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      const bg = card.querySelector('.card-bg');
+      const cover = t.cover || (covers.length ? covers[i % covers.length] : '');
+      const fallback = 'linear-gradient(135deg, #a8613c 0%, #6b4a32 55%, #2e2622 100%)';
+      if (cover) {
+        bg.style.backgroundImage = 'url("' + cover + '")';
+        const probe = new Image();
+        probe.onerror = () => { bg.style.backgroundImage = fallback; };
+        probe.src = cover;
+      } else {
+        bg.style.backgroundImage = fallback;
+      }
+
+      card.querySelector('.card-title').textContent = t.title;
+      card.querySelector('.card-source').textContent = t.source;
+      card.querySelector('.time').textContent = t.duration || '--:--';
+
+      t.el = card;
+      bindDrag(card);
+
+      card.querySelector('[data-act="del"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (current && current.track === t) stop();
+        tracks = tracks.filter(x => x !== t);
+        render();
+        toast('已从列表移除「' + t.title + '」');
+      });
+
+      card.querySelector('[data-act="fav"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        const on = btn.textContent === '♥';
+        btn.textContent = on ? '♡' : '♥';
+        btn.style.color = on ? '' : '#ffd7c4';
+      });
+
+      grid.appendChild(card);
+    });
+
+    setTimeout(() => {
+      tracks.forEach((t, i) => {
+        if (t.duration || !t.url) return;
+        const probe = new Audio(t.url);
+        probe.preload = 'metadata';
+        probe.addEventListener('loadedmetadata', () => {
+          if (!isFinite(probe.duration)) return;
+          t.duration = fmt(probe.duration);
+          const cards = grid.querySelectorAll('.card');
+          const el = cards[i] && cards[i].querySelector('.time');
+          if (el) el.textContent = t.duration;
+        });
+        probe.addEventListener('error', () => {});
+      });
+    }, 0);
+  }
+
+  function fmt(sec) {
+    if (!isFinite(sec)) return '--:--';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function playOnce(track, card) {
+    stop();
+
+    try {
+      const audio = new Audio(track.url);
+      audio.volume = volume;
+      audio.preload = 'auto';
+
+      audio.addEventListener('ended', () => stop());
+      audio.addEventListener('error', () => {
+        toast('无法播放「' + track.title + '」');
+        stop();
+      });
+
+      const p = audio.play();
+      const commit = () => {
+        current = { track, audio, card };
+        card.classList.add('playing');
+      };
+      if (p && p.catch) {
+        p.then(commit).catch((err) => {
+          toast(err && err.name === 'NotAllowedError' ? '请先点击页面任意位置以允许播放' : '播放失败');
+        });
+      } else {
+        commit();
+      }
+    } catch (e) {
+      toast('播放异常');
+    }
+  }
+
+  function stop() {
+    if (!current) return;
+    if (current.audio) {
+      try { current.audio.pause(); current.audio.currentTime = 0; } catch (e) {}
+    }
+    if (current.card) current.card.classList.remove('playing');
+    current = null;
+  }
+
+  async function loadManifest() {
+    const files = [SOUND_DIR + '/manifest.json', SOUND_DIR + '/list.json', SOUND_DIR + '/index.json'];
+    for (const path of files) {
+      if (!isHttp()) break;
+      try {
+        const res = await fetch(path, { cache: 'no-cache' });
+        if (!res.ok) {
+          if (path === files[0]) toast('清单读取失败 ' + res.status + '：' + path);
+          continue;
+        }
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.files) ? data.files : null);
+        if (!list) {
+          toast('清单格式异常：' + path);
+          continue;
+        }
+        list.forEach((item) => {
+          if (typeof item === 'string') {
+            if (isAudio(item)) addTrack(item, resolveAsset(SOUND_DIR, item));
+          } else if (item && item.file && isAudio(item.file)) {
+            addTrack(item.file, resolveAsset(SOUND_DIR, item.file), {
+              title: item.title,
+              source: item.source,
+              duration: item.duration,
+              cover: item.cover ? resolveAsset(COVER_DIR, item.cover) : ''
+            });
+          }
+        });
+        return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  async function tryListing() {
+    if (!isHttp()) return false;
+    try {
+      const res = await fetch(SOUND_DIR + '/', { cache: 'no-cache' });
+      if (!res.ok) return false;
+      const text = await res.text();
+      if (!/<a[^>]+href=/i.test(text)) return false;
+      const found = new Set();
+      const re = /href="([^"]+)"/gi;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const base = m[1].split('/').pop().split('?')[0];
+        if (!base || base.startsWith('.')) continue;
+        let decoded = base;
+        try { decoded = decodeURIComponent(base); } catch (e) {}
+        if (isAudio(decoded)) found.add(decoded);
+      }
+      if (!found.size) return false;
+      found.forEach((f) => addTrack(f, resolveAsset(SOUND_DIR, f)));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  let covers = [];
+
+  async function loadCovers() {
+    covers = [];
+    const files = [COVER_DIR + '/manifest.json', COVER_DIR + '/list.json', COVER_DIR + '/index.json'];
+    for (const path of files) {
+      if (!isHttp()) break;
+      try {
+        const res = await fetch(path, { cache: 'no-cache' });
+        if (!res.ok) {
+          if (path === files[0]) toast('封面清单读取失败 ' + res.status + '：' + path);
+          continue;
+        }
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.files) ? data.files : null);
+        if (!list) {
+          toast('封面清单格式异常：' + path);
+          continue;
+        }
+        list.forEach((item) => {
+          if (typeof item === 'string') {
+            if (isImage(item)) covers.push(resolveAsset(COVER_DIR, item));
+          } else if (item && item.file && isImage(item.file)) {
+            covers.push(resolveAsset(COVER_DIR, item.file));
+          }
+        });
+        return covers.length > 0;
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  function syncCols() {
+    const w = grid.clientWidth;
+    let cols;
+    if (w <= 0) cols = 2;
+    else if (window.matchMedia('(max-width: 640px)').matches) cols = w < 420 ? 2 : 3;
+    else cols = Math.max(3, Math.round(w / 240));
+    grid.style.setProperty('--cols', cols);
+  }
+
+  let dragEl = null;
+  let dropTargetEl = null;
+  let pressTimer = null;
+  let longPressed = false;
+  let startX = 0, startY = 0, curX = 0, curY = 0;
+  let grabDX = 0, grabDY = 0;
+  let dragBaseX = 0, dragBaseY = 0;
+
+  function cardRects() {
+    const map = new Map();
+    Array.prototype.forEach.call(grid.children, (c) => {
+      map.set(c, c.getBoundingClientRect());
+    });
+    return map;
+  }
+
+  const flipAnims = new WeakMap();
+
+  function overlapArea(dragRect, r) {
+    const left = Math.max(dragRect.left, r.left);
+    const right = Math.min(dragRect.right, r.right);
+    const top = Math.max(dragRect.top, r.top);
+    const bottom = Math.min(dragRect.bottom, r.bottom);
+    if (right <= left || bottom <= top) return 0;
+    return (right - left) * (bottom - top);
+  }
+
+  function getOverlapTarget() {
+    if (!dragEl) return null;
+    const dragRect = dragEl.getBoundingClientRect();
+    const centerX = dragRect.left + dragRect.width / 2;
+    const centerY = dragRect.top + dragRect.height / 2;
+    let best = null;
+    let bestArea = 0;
+    let bestCenterDist = Infinity;
+    Array.prototype.forEach.call(grid.children, (c) => {
+      if (c === dragEl) return;
+      const r = c.getBoundingClientRect();
+      const area = overlapArea(dragRect, r);
+      if (area <= 0) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const cd = (cx - centerX) * (cx - centerX) + (cy - centerY) * (cy - centerY);
+      if (area > bestArea || (area === bestArea && cd < bestCenterDist)) {
+        bestArea = area;
+        bestCenterDist = cd;
+        best = c;
+      }
+    });
+    return best;
+  }
+
+  function updateHighlight() {
+    const target = getOverlapTarget();
+    if (target === dropTargetEl) return;
+    if (dropTargetEl) dropTargetEl.classList.remove('swap-target');
+    dropTargetEl = target;
+    if (target) target.classList.add('swap-target');
+  }
+
+  function swapWithTarget(target, prevRects) {
+    if (!dragEl || !target) return;
+    const dragTrack = tracks.find(x => x.el === dragEl);
+    const targetTrack = tracks.find(x => x.el === target);
+    if (!dragTrack || !targetTrack) return;
+    const dragIdx = tracks.indexOf(dragTrack);
+    const targetIdx = tracks.indexOf(targetTrack);
+    if (dragIdx === targetIdx) return;
+
+    tracks[dragIdx] = targetTrack;
+    tracks[targetIdx] = dragTrack;
+
+    Array.prototype.forEach.call(tracks, (t, i) => {
+      const cur = grid.children[i];
+      if (cur !== t.el) grid.insertBefore(t.el, cur);
+    });
+
+    playSwapAnimation(prevRects);
+  }
+
+  function playSwapAnimation(prevRects) {
+    Array.prototype.forEach.call(grid.children, (c) => {
+      const prev = prevRects.get(c);
+      if (!prev) return;
+      const now = c.getBoundingClientRect();
+      const dx = prev.left - now.left;
+      const dy = prev.top - now.top;
+      if (!dx && !dy) return;
+      const running = flipAnims.get(c);
+      if (running) running.cancel();
+      const anim = c.animate(
+        [
+          { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.04)' },
+          { transform: 'translate(0,0) scale(1)' }
+        ],
+        { duration: 340, easing: 'cubic-bezier(0.2,0.8,0.3,1)' }
+      );
+      flipAnims.set(c, anim);
+      anim.onfinish = () => { if (flipAnims.get(c) === anim) flipAnims.delete(c); };
+    });
+  }
+
+  function startDrag(card) {
+    longPressed = true;
+    dragEl = card;
+    dropTargetEl = null;
+    const r = card.getBoundingClientRect();
+    grabDX = curX - r.left;
+    grabDY = curY - r.top;
+    dragBaseX = r.left;
+    dragBaseY = r.top;
+    card.classList.add('dragging');
+    card.style.width = r.width + 'px';
+    card.style.height = r.height + 'px';
+    card.style.transform = 'translate(0,0) scale(1.04)';
+  }
+
+  function followPointer(x, y) {
+    if (!dragEl) return;
+    dragEl.style.transform = 'translate(' + (x - grabDX - dragBaseX) + 'px,' + (y - grabDY - dragBaseY) + 'px) scale(1.04)';
+  }
+
+  function finishDrag() {
+    clearTimeout(pressTimer);
+    if (dragEl) {
+      const card = dragEl;
+      card.classList.remove('dragging');
+      card.style.transform = '';
+      card.style.width = '';
+      card.style.height = '';
+      if (dropTargetEl) dropTargetEl.classList.remove('swap-target');
+    }
+    dragEl = null;
+    dropTargetEl = null;
+    longPressed = false;
+  }
+
+  let pointerId = null;
+  let activeCard = null;
+
+  function bindDrag(card) {
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('.icon-btn')) return;
+      startX = curX = e.clientX;
+      startY = curY = e.clientY;
+      longPressed = false;
+      pointerId = e.pointerId;
+      activeCard = card;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => startDrag(card), 300);
+    });
+  }
+
+  function onPointerMove(e) {
+    if (e.pointerId !== pointerId || !activeCard) return;
+    curX = e.clientX;
+    curY = e.clientY;
+
+    if (!longPressed) {
+      if (Math.abs(curX - startX) + Math.abs(curY - startY) > 8) {
+        clearTimeout(pressTimer);
+        startDrag(activeCard);
+      } else {
+        return;
+      }
+    }
+
+    e.preventDefault();
+    followPointer(curX, curY);
+    updateHighlight();
+  }
+
+  function onPointerUp(e) {
+    if (e.pointerId !== pointerId || !activeCard) return;
+    const card = activeCard;
+    clearTimeout(pressTimer);
+    if (longPressed) {
+      const target = dropTargetEl;
+      const prevRects = cardRects();
+      if (dragEl) {
+        dragEl.classList.remove('dragging');
+        dragEl.style.transform = '';
+        dragEl.style.width = '';
+        dragEl.style.height = '';
+      }
+      if (target) {
+        target.classList.remove('swap-target');
+        swapWithTarget(target, prevRects);
+        toast('已交换位置');
+      }
+      dragEl = null;
+      dropTargetEl = null;
+    } else {
+      const t = tracks.find(x => x.el === card);
+      if (t) playOnce(t, card);
+    }
+    activeCard = null;
+    pointerId = null;
+    longPressed = false;
+  }
+
+  window.addEventListener('pointermove', onPointerMove, { passive: false });
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === pointerId) {
+      finishDrag();
+      activeCard = null;
+      pointerId = null;
+    }
+  });
+  window.addEventListener('blur', () => {
+    if (activeCard || dragEl) {
+      finishDrag();
+      activeCard = null;
+      pointerId = null;
+    }
+  });
+
+  async function scan() {
+    tracks = [];
+    await loadCovers();
+    await loadManifest();
+    await tryListing();
+    render();
+  }
+
+  document.getElementById('stopAll').addEventListener('click', () => {
+    stop();
+    toast('已停止播放');
+  });
+
+  volumeInput.addEventListener('input', () => {
+    volume = parseFloat(volumeInput.value);
+    if (current && current.audio) current.audio.volume = volume;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') stop();
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === ' ') { e.preventDefault(); stop(); }
+  });
+
+  window.addEventListener('resize', syncCols);
+  syncCols();
+  scan();
+</script>
+</body>
+</html>
