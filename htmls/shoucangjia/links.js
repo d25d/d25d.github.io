@@ -1,4 +1,49 @@
 const links = [
+
+  { 
+    category: "文献",
+    icon: "📖",
+    links: [
+      { url: "https://cqvip.com" }
+    ]
+  },
+  { 
+    category: "音频工具",
+    icon: "📖",
+    links: [
+      { url: "https://a.transduck.com" }
+    ]
+  },
+  { 
+    category: "游戏",
+    icon: "📖",
+    links: [
+      { url: "https://enazo.cn" }
+    ]
+  },
+  { 
+    category: "tuite视频下载",
+    icon: "📖",
+    links: [
+      { url: "https://twitterxz.com" },
+      { url: "https://snapvid.net" }
+    ]
+  },
+  { 
+    category: "图片素材",
+    icon: "📖",
+    links: [
+      { url: "https://pexels.com" },
+      { url: "https://4kwallpapers.com" }
+    ]
+  },
+  {
+    category: "ip地址检测",
+    icon: "📖",
+    links: [
+      { url: "https://ipdrop.io" }
+    ]
+  },
   {
     category: "漫画",
     icon: "📖",
