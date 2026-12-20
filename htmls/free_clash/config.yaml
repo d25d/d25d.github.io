@@ -27,7 +27,7 @@ proxies:
     name: Free SSR Proxy Server00
     obfs: http_simple
     obfs-param: bing.com
-    password: a3bd1141
+    password: 8e3ea22e
     port: 8891
     protocol: origin
     protocol-param: ''
@@ -38,18 +38,18 @@ proxies:
     name: Free SSR Proxy Server01
     obfs: http_simple
     obfs-param: bing.com
-    password: 07fc6af5
+    password: 7485b703
     port: 8892
     protocol: origin
     protocol-param: ''
-    server: 167.179.90.70
+    server: 45.32.11.162
     type: ssr
 
   - cipher: aes-256-cfb
     name: Free SSR Proxy Server02
     obfs: http_simple
     obfs-param: bing.com
-    password: 11c1df72
+    password: fec666be
     port: 8893
     protocol: origin
     protocol-param: ''
@@ -60,11 +60,11 @@ proxies:
     name: Free SSR Proxy Server03
     obfs: http_simple
     obfs-param: bing.com
-    password: 69ef00d1
+    password: dd6d141e
     port: 8894
     protocol: origin
     protocol-param: ''
-    server: 167.179.90.70
+    server: 45.32.11.162
     type: ssr
 
 
